@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Despacho de Ambulancias | Insularmed</title>
+  <!-- Favicon para navegadores de escritorio y móviles -->
+  <link rel="icon" type="image/png" href="logo_insularmed.png" />
+  <link rel="shortcut icon" type="image/png" href="logo_insularmed.png" />
+  <!-- Icono al guardar en la pantalla de inicio (Android / iPhone) -->
+  <link rel="apple-touch-icon" href="logo_insularmed.png" />
+<!-- Configuración PWA Instalable -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0B2D5B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Despacho Insularmed" />
+  <style>
+    :root {
+      --blue-dark: #0B2D5B;
+      --blue-med: #154A8A;
+      --blue-light: #EBF2FA;
+      --red: #C8102E;
+      --red-dark: #9E0B23;
+      --yellow: #EAB308;
+      --green: #16A34A;
+      --green-dark: #12803A;
+      --wa-dark: #128C7E;
+      --gray-900: #111827;
+      --gray-700: #374151;
+      --gray-500: #6B7280;
+      --gray-300: #D1D5DB;
+      --gray-200: #E5E7EB;
+      --gray-100: #F3F4F6;
+      --white: #FFFFFF;
+      --radius: 10px;
+      --shadow: 0 4px 14px rgba(11, 45, 91, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-900);
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-med) 100%);
+      color: var(--white);
+      padding: 14px 20px;
+      border-bottom: 4px solid var(--red);
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-wrap {
+      width: 54px;
+      height: 54px;
+      border-radius: 10px;
+      background: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    #brand-logo { max-width: 100%; max-height: 100%; object-fit: contain; }
+    #logo-fallback {
+      display: none;
+      font-weight: 800;
+      font-size: 11px;
+      color: var(--blue-dark);
+      text-align: center;
+      line-height: 1.1;
+    }
+    .brand-text h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
+    .brand-text p { font-size: 0.8rem; opacity: 0.9; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .sync-meta {
+      font-size: 0.72rem;
+      opacity: 0.9;
+      background: rgba(255,255,255,0.12);
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* TABS */
+    .tabs {
+      max-width: 1280px;
+      margin: 16px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: var(--white);
+      color: var(--blue-dark);
+      border: 1px solid var(--gray-300);
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--blue-dark);
+      color: var(--white);
+      border-color: var(--blue-dark);
+    }
+
+    /* LAYOUT */
+    .container { max-width: 1280px; margin: 16px auto; padding: 0 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      border-top: 3px solid var(--blue-med);
+      margin-bottom: 16px;
+    }
+    .card.red-top { border-top-color: var(--red); }
+    .card.green-top { border-top-color: var(--green); }
+    .card h2 {
+      font-size: 1.05rem;
+      color: var(--blue-dark);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* FORM */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin-bottom: 5px;
+    }
+    input[type="text"], input[type="date"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--gray-300);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: var(--white);
+      color: var(--gray-900);
+    }
+    input[readonly] {
+      background: var(--gray-100);
+      color: var(--blue-dark);
+      font-weight: 700;
+      cursor: not-allowed;
+      border-style: dashed;
+    }
+    input:focus:not([readonly]), select:focus {
+      outline: none;
+      border-color: var(--blue-med);
+      box-shadow: 0 0 0 3px rgba(21, 74, 138, 0.14);
+    }
+
+    /* CHIPS */
+    .chip-input-row { display: flex; gap: 8px; }
+    .chip-input-row input { flex: 1; }
+    .chips-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      min-height: 34px;
+      padding: 6px;
+      background: var(--gray-100);
+      border: 1px dashed var(--gray-300);
+      border-radius: 8px;
+    }
+    .chips-empty {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      font-style: italic;
+      padding: 3px 4px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--blue-light);
+      color: var(--blue-dark);
+      border: 1px solid #BCD3EE;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .chip.crew {
+      background: #FEF3C7;
+      color: #92400E;
+      border-color: #FCD34D;
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--red);
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .hint { font-size: 0.76rem; color: var(--gray-500); margin-top: 4px; }
+
+    /* BUTTONS */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--blue-dark); color: var(--white); }
+    .btn-primary:hover { background: var(--blue-med); }
+    .btn-secondary { background: var(--gray-200); color: var(--gray-900); }
+    .btn-secondary:hover { background: var(--gray-300); }
+    .btn-wa { background: var(--wa-dark); color: var(--white); }
+    .btn-wa:hover { background: var(--green-dark); }
+    .btn-red { background: var(--red); color: var(--white); }
+    .btn-red:hover { background: var(--red-dark); }
+    .btn-yellow { background: var(--yellow); color: var(--gray-900); }
+    .btn-outline-white {
+      background: rgba(255,255,255,0.14);
+      color: var(--white);
+      border: 1px solid rgba(255,255,255,0.4);
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+    /* WHATSAPP PREVIEW */
+    .wa-box {
+      background: #E5DDD5;
+      border-radius: 10px;
+      padding: 14px;
+      border: 1px solid #D1C7BD;
+    }
+    .wa-bubble {
+      background: #DCF8C6;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+      color: #111;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.12);
+    }
+
+    /* KPIS & TABLES */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--blue-dark);
+    }
+    .kpi.red { border-left-color: var(--red); }
+    .kpi.green { border-left-color: var(--green); }
+    .kpi.yellow { border-left-color: var(--yellow); }
+    .kpi .num { font-size: 1.55rem; font-weight: 800; color: var(--blue-dark); }
+    .kpi .lbl { font-size: 0.8rem; color: var(--gray-500); font-weight: 600; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--gray-200);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--blue-dark); color: var(--white); font-weight: 600; white-space: nowrap; }
+    tr:hover td { background: var(--blue-light); }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .pill-ok { background: #DCFCE7; color: #166534; }
+    .pill-warn { background: #FEF9C3; color: #854D0E; }
+    .pill-admin { background: #FEE2E2; color: #991B1B; }
+    .pill-op { background: rgba(255,255,255,0.2); color: var(--white); border: 1px solid rgba(255,255,255,0.35); }
+    .admin-only { display: none !important; }
+    body.is-admin .admin-only { display: inline-flex !important; }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 45, 91, 0.55);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .report-filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: var(--blue-light);
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: var(--blue-dark);
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--blue-dark);
+    }
+    .toggle-label input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      min-height: auto;
+      cursor: pointer;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: var(--radius);
+      max-width: 780px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    }
+    pre.code-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 0.76rem;
+      overflow-x: auto;
+      margin-top: 10px;
+      max-height: 280px;
+      line-height: 1.4;
+    }
+
+    /* TOAST */
+    #toast-container {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 350px;
+    }
+    .toast {
+      background: var(--blue-dark);
+      color: var(--white);
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+      border-left: 4px solid var(--green);
+      animation: fadeIn 0.2s ease;
+    }
+    .toast.error { border-left-color: var(--red); }
+    .toast.info { border-left-color: var(--yellow); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PRINT - Tamaño Carta */
+    @media print {
+      @page { size: letter portrait; margin: 12mm; }
+      header, .tabs, .no-print, #toast-container, #modal-sheets, #modal-reset-contador { display: none !important; }
+      body { background: var(--white); padding: 0; }
+      .tab-panel { display: none !important; }
+      #tab-reporte { display: block !important; }
+      .card { box-shadow: none; border: 1px solid #CCC; page-break-inside: avoid; }
+    }
+
+    /* ==================== RESPONSIVE: TABLETS (<= 1024px) ==================== */
+    @media (max-width: 1024px) {
+      .grid-2 { grid-template-columns: 1fr; gap: 16px; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* ==================== RESPONSIVE: SMARTPHONES (<= 640px) ==================== */
+    @media (max-width: 640px) {
+      body { padding-bottom: 28px; }
+      header { padding: 12px 14px; position: static; }
+      .header-inner { flex-direction: column; align-items: flex-start; gap: 10px; }
+      .logo-wrap { width: 44px; height: 44px; }
+      .brand-text h1 { font-size: 1rem; line-height: 1.2; }
+      .brand-text p { font-size: 0.75rem; }
+      .header-actions { width: 100%; justify-content: flex-start; gap: 6px; }
+      .header-actions .btn { flex: 1 1 auto; min-height: 40px; font-size: 0.8rem; padding: 8px 10px; }
+      #sheet-status, .sync-meta { width: 100%; text-align: center; }
+
+      .tabs {
+        margin: 12px auto 0;
+        padding: 0 12px 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .tabs::-webkit-scrollbar { display: none; }
+      .tab-btn { flex: 0 0 auto; white-space: nowrap; min-height: 44px; padding: 10px 14px; font-size: 0.86rem; }
+
+      .container { margin: 10px auto; padding: 0 10px; }
+      .card { padding: 14px 12px; margin-bottom: 12px; }
+      .card h2 { font-size: 0.98rem; margin-bottom: 12px; }
+      .card h2 .btn { width: 100%; min-height: 42px; }
+
+      input[type="text"], input[type="date"], select {
+        font-size: 16px;
+        min-height: 44px;
+        padding: 10px 12px;
+      }
+      .chip-input-row { flex-direction: column; gap: 8px; }
+      .chip-input-row .btn { width: 100%; min-height: 44px; }
+      .chip { padding: 6px 12px; font-size: 0.85rem; }
+      .chip button { font-size: 1.1rem; padding: 0 4px; }
+
+      .btn-row { flex-direction: column; gap: 8px; }
+      .btn-row .btn { width: 100%; min-height: 44px; font-size: 0.92rem; }
+
+      #tab-reporte h2 .no-print { width: 100%; flex-direction: column; align-items: stretch !important; }
+      #reporte-fecha, #buscar-historial { width: 100% !important; max-width: 100% !important; }
+
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .kpi { padding: 12px 10px; }
+      .kpi .num { font-size: 1.35rem; }
+      .kpi .lbl { font-size: 0.74rem; }
+
+      table { min-width: 920px; font-size: 0.8rem; }
+      #tabla-servicios, #tabla-unidades, #tabla-telefonos, #tabla-empresas { min-width: 100%; }
+
+      .modal-backdrop { padding: 10px; align-items: flex-end; }
+      .modal { width: 100%; max-height: 92vh; padding: 16px 14px; border-radius: 14px 14px 10px 10px; }
+
+      #toast-container { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo-wrap">
+        <!-- Coloca el archivo logo_insularmed.png en la misma carpeta que este index.html -->
+        <img id="brand-logo" src="logo_insularmed.png" alt="Insularmed"
+             onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';" />
+        <div id="logo-fallback">INSULAR<br>MED</div>
+      </div>
+      <div class="brand-text">
+        <h1>Sistema de Despacho de Ambulancias</h1>
+        <p>Ambulancias y Unidades de Avance (Motos / Vehículos) • Insularmed</p>
+      </div>
+    </div>
+    <div class="header-actions no-print">
+      <span id="role-badge" class="status-pill pill-op">👤 Operador</span>
+      <span id="sheet-status" class="status-pill pill-warn admin-only">Sheets: Sin configurar</span>
+      <span id="last-sync" class="sync-meta">Últ. sinc.: —</span>
+      <button type="button" class="btn btn-red admin-only" onclick="openModal('modal-reset-contador')">🔄 Resetear Contador</button>
+      <button type="button" class="btn btn-outline-white admin-only" onclick="openModal('modal-sheets')">⚙️ Google Sheets / Código</button>
+      <button type="button" id="btn-login-admin" class="btn btn-yellow" onclick="openModal('modal-login')">🔐 Acceso</button>
+      <button type="button" id="btn-logout-admin" class="btn btn-outline-white admin-only" onclick="cerrarSesionAdmin()">🚪 Cerrar sesión</button>
+    </div>
+  </div>
+</header>
+
+<div class="tabs no-print">
+  <button type="button" class="tab-btn active" onclick="switchTab('nuevo', this)">🚑 Nuevo Ticket</button>
+  <button type="button" class="tab-btn" onclick="switchTab('reporte', this)">📊 Reporte Diario</button>
+  <button type="button" class="tab-btn" onclick="switchTab('historial', this)">🗂️ Historial de Despachos</button>
+</div>
+
+<div class="container">
+
+  <!-- ==================== TAB 1: NUEVO TICKET ==================== -->
+  <section id="tab-nuevo" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>📋 Datos del Servicio</span>
+          <button type="button" class="btn btn-yellow" onclick="cargarDemo()">✨ Cargar Datos de Prueba</button>
+        </h2>
+
+        <form id="ticket-form" onsubmit="return false;">
+          <div class="form-grid">
+            <div>
+              <label for="orden">🔢 N° de Orden: <small style="color:var(--blue-med);">🔒 Automático</small></label>
+              <input type="text" id="orden" readonly aria-readonly="true" title="Correlativo automático no modificable" />
+            </div>
+            <div>
+              <label for="ticketAseguradora">🎫 Código Ticket Aseguradora:</label>
+              <input type="text" id="ticketAseguradora" placeholder="Ej: VEN-2026-4819" oninput="updatePreview()" />
+            </div>
+
+            <div class="full">
+              <label for="paciente">👤 Paciente:</label>
+              <input type="text" id="paciente" placeholder="Nombre y apellido" oninput="updatePreview()" />
+            </div>
+
+            <div class="full">
+              <label for="empresaPaciente">🏢 Empresa / Tipo de Paciente:</label>
+              <select id="empresaPaciente" onchange="updatePreview()">
+                <option value="">Seleccionar...</option>
+                <option value="VENEMERGENCIA">VENEMERGENCIA</option>
+                <option value="GNO 911">GNO 911</option>
+                <option value="ATENMEDI">ATENMEDI</option>
+                <option value="MEDICALVITAL">MEDICALVITAL</option>
+                <option value="GESTIÓN SALUD">GESTIÓN SALUD</option>
+                <option value="TELEMEDI">TELEMEDI</option>
+                <option value="RAPIDMEDI">RAPIDMEDI</option>
+                <option value="VITALES BOLIPUERTO">VITALE BOLIPUERTO</option>
+                <option value="VITALES PDVSA">VITALES PDVSA</option>
+                <option value="REDIPLAN">REDIPLAN</option>
+                <option value="HOTEL MARGARITA VILLAGE">HOTEL MARGARITA VILLAGE</option>
+                <option value="ATM GLOBAL">ATM GLOBAL</option>
+                <option value="VENEPROTECCIÓN 365 C.A">VENEPROTECCIÓN 365 C.A.</option>
+                <option value="QSA">QSA</option>
+                <option value="FRAGOSA">FRAGOSA</option>
+                <option value="DMG">DMG</option>
+                <option value="FASTMED">FASTMED</option>
+                <option value="L&L TOURS">L&L TOURS</option>
+                <option value="HOTEL LD PLUS">HOTEL LD PLUS</option>
+                <option value="SERVIEMPRESAS">SERVIEMPRESAS</option>
+                <option value="Paciente Afiliado">Paciente Afiliado</option>
+                <option value="Paciente No Afiliado">Paciente No Afiliado</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="sexo">⚧️ Sexo:</label>
+              <select id="sexo" onchange="updatePreview()">
+                <option value="">Seleccionar...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Femenino">Femenino</option>
+                <option value="Otro / No especificado">Otro / No especificado</option>
+              </select>
+            </div>
+            <div>
+              <label for="edad">🎂 Edad:</label>
+              <input type="text" id="edad" placeholder="Ej: 45 años" oninput="updatePreview()" />
+            </div>
+
+            <div class="full">
+              <label for="diagnostico">🩺 Diagnóstico:</label>
+              <input type="text" id="diagnostico" placeholder="Ej: Dolor torácico, HTA, trauma leve..." oninput="updatePreview()" />
+            </div>
+
+            <div>
+              <label for="unidad">🚑 Saliendo (Unidad):</label>
+              <select id="unidad" onchange="updatePreview()">
+                <option value="">Seleccionar unidad...</option>
+                <option value="Ambulancia Azul">Ambulancia Azul</option>
+                <option value="Ambulancia Amarilla">Ambulancia Amarilla</option>
+                <option value="Ambulancia Verde">Ambulancia Verde</option>
+                <option value="Unidad de Avance Moto TX">Unidad de Avance Moto TX</option>
+                <option value="Unidad de Avance Moto GS">Unidad de Avance Moto GS</option>
+                <option value="Unidad de Avance Santa Fe">Unidad de Avance Santa Fe</option>
+                <option value="Unidad de Avance Cherry">Unidad de Avance Cherry</option>
+                <option value="Unidad de Avance personal">Unidad de Avance personal</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="tipoServicio">🩺 Tipo de servicios:</label>
+              <select id="tipoServicio" onchange="updatePreview()">
+                <option value="">Seleccionar servicio...</option>
+                <option value="AMD">AMD</option>
+                <option value="AMD ESPECIALISTA">AMD ESPECIALISTA</option>
+                <option value="TLD">TLD</option>
+                <option value="TRE">TRE</option>
+		<option value="TELEMEDICINA">TELEMEDICINA</option>
+ 		<option value="TELEMEDICINA + AMD">TELEMEDICINA + AMD</option>
+                <option value="CÓDIGO ROJO">CÓDIGO ROJO</option>
+                <option value="RX DOMICILIO">RX DOMICILIO</option>
+                <option value="TOMA DE MUESTRA A DOMICILIO">TOMA DE MUESTRA A DOMICILIO</option>
+                <option value="EKG DOMICILIO">EKG DOMICILIO</option>
+                <option value="SERVICIO ENFERMERÍA DOMICILIO">SERVICIO ENFERMERÍA DOMICILIO</option>
+                <option value="HOME CARE">HOME CARE</option>
+                <option value="ADMINISTRACIÓN TTO DOMICILIO">ADMINISTRACIÓN TTO DOMICILIO</option>
+                <option value="ALQUILER DE OXIGENO">ALQUILER DE OXIGENO</option>
+                <option value="RECARGA DE OXIGENO">RECARGA DE OXIGENO</option>
+                <option value="ALQUILER DE CAMA CLÍNICA MANUAL">ALQUILER DE CAMA CLÍNICA MANUAL</option>
+                <option value="ALQUILER DE CAMA CLÍNICA ELECTRICA">ALQUILER DE CAMA CLÍNICA ELECTRICA</option>
+                <option value="ECOGRAFIA DOMICILIO">ECOGRAFIA DOMICILIO</option>
+                <option value="DILIGENCIA">DILIGENCIA</option>
+                <option value="GESTIÓN SST">GESTIÓN SST</option>
+              </select>
+            </div>
+
+            <div class="full">
+              <label for="ubicacion">📍 Ubicación:</label>
+              <input type="text" id="ubicacion" placeholder="Sector, calle, punto de referencia..." oninput="updatePreview()" />
+            </div>
+
+            <!-- TRIPULACIÓN (CHIPS) -->
+            <div class="full">
+              <label for="input-tripulacion">👨‍⚕️ Tripulación (Agregar una o varias personas):</label>
+              <div class="chip-input-row">
+                <input type="text" id="input-tripulacion" enterkeyhint="next"
+                       placeholder="Ej: Dr. Carlos Mendoza (Enter / Siguiente para agregar)"
+                       onkeydown="handlePersonKey(event, 'tripulacion')" />
+                <button type="button" class="btn btn-primary" onclick="addPerson('tripulacion')">➕ Agregar</button>
+              </div>
+              <div id="chips-tripulacion" class="chips-list"></div>
+              <div class="hint">Escribe un nombre y pulsa <b>Enter / Siguiente</b> o <b>Agregar</b>. También puedes pegar varios separados por coma.</div>
+            </div>
+
+            <!-- EN SEDE (CHIPS) -->
+            <div class="full">
+              <label for="input-enSede">🏥 En Sede (Personal que queda en sede):</label>
+              <div class="chip-input-row">
+                <input type="text" id="input-enSede" enterkeyhint="next"
+                       placeholder="Ej: Lic. Ana Pérez (Enter / Siguiente para agregar)"
+                       onkeydown="handlePersonKey(event, 'enSede')" />
+                <button type="button" class="btn btn-primary" onclick="addPerson('enSede')">➕ Agregar</button>
+              </div>
+              <div id="chips-enSede" class="chips-list"></div>
+              <div class="hint">Escribe un nombre y pulsa <b>Enter / Siguiente</b> o <b>Agregar</b>. También puedes pegar varios separados por coma.</div>
+            </div>
+
+            <div class="full">
+              <label for="telefono">📱 Teléfono (Línea):</label>
+              <select id="telefono" onchange="updatePreview()">
+                <option value="">Seleccionar color de línea...</option>
+                <option value="Azul">Azul</option>
+                <option value="Rojo">Rojo</option>
+                <option value="Verde">Verde</option>
+                <option value="Vinotinto">Vinotinto</option>
+                <option value="Personal">Personal</option>
+              </select>
+            </div>
+
+            <div class="full">
+              <label for="observacion">📝 Observación:</label>
+              <input type="text" id="observacion" placeholder="Detalles adicionales del servicio, indicaciones o novedades..." oninput="updatePreview()" />
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-wa" onclick="registrarYEnviarWhatsApp()">📲 Registrar y Enviar por WhatsApp</button>
+            <button type="button" class="btn btn-primary" onclick="soloRegistrar()">💾 Solo Guardar en Registro</button>
+            <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">🧹 Limpiar</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- VISTA PREVIA WHATSAPP -->
+      <div class="card green-top">
+        <h2>💬 Vista Previa para WhatsApp</h2>
+        <div class="wa-box">
+          <div id="wa-preview" class="wa-bubble"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="copiarTicket()">📋 Copiar Ticket</button>
+          <button type="button" class="btn btn-wa" onclick="abrirWhatsApp(document.getElementById('wa-preview').textContent)">Abrir WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: REPORTE DIARIO ==================== -->
+  <section id="tab-reporte" class="tab-panel">
+    <div class="card red-top">
+      <h2>
+        <span>📊 Reporte Diario de Servicios Despachados</span>
+        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <input type="date" id="reporte-fecha" onchange="renderReporte()" style="width:auto;" />
+          <button type="button" class="btn btn-primary" onclick="sincronizarDesdeSheets(false)">🔄 Sincronizar Sheets</button>
+          <button type="button" class="btn btn-wa" onclick="enviarResumenWhatsApp()">📲 Enviar Resumen</button>
+          <button type="button" class="btn btn-secondary" onclick="copiarResumen()">📋 Copiar Resumen</button>
+          <button type="button" class="btn btn-secondary" onclick="exportarCSV()">⬇️ Exportar CSV</button>
+          <button type="button" class="btn btn-red" onclick="window.print()">🖨️ Imprimir / PDF</button>
+        </div>
+      </h2>
+
+      <div class="report-filter-bar no-print">
+        <label for="reporte-modo" style="margin:0; font-weight:700; color:var(--blue-dark); white-space:nowrap;">⏱️ Periodo:</label>
+        <select id="reporte-modo" onchange="renderReporte()" style="width:auto; min-width:240px;">
+          <option value="dia">Día calendario (00:00 a 23:59)</option>
+          <option value="24h">Turno 24h (7:00 AM → 7:00 AM)</option>
+          <option value="12h_dia">Turno Diurno 12h (7:00 AM → 7:00 PM)</option>
+          <option value="12h_noche">Turno Nocturno 12h (7:00 PM → 7:00 AM)</option>
+          <option value="todas">Todas las fechas</option>
+        </select>
+        <span id="reporte-contador-info" style="font-weight:600;">Mostrando 0 de 0 registros totales</span>
+      </div>
+
+      <div class="kpi-grid" id="reporte-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>🩺 Discriminado por Tipo de Servicio</h2>
+          <div class="table-wrap"><table id="tabla-servicios"></table></div>
+        </div>
+        <div class="card">
+          <h2>🚑 Discriminado por Unidad</h2>
+          <div class="table-wrap"><table id="tabla-unidades"></table></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>📱 Discriminado por Línea Telefónica</h2>
+          <div class="table-wrap"><table id="tabla-telefonos"></table></div>
+        </div>
+        <div class="card">
+          <h2>🏢 Discriminado por Empresa / Tipo de Paciente</h2>
+          <div class="table-wrap"><table id="tabla-empresas"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: HISTORIAL ==================== -->
+  <section id="tab-historial" class="tab-panel">
+    <div class="card">
+      <h2>
+        <span>🗂️ Historial de Despachos</span>
+        <input type="text" id="buscar-historial" placeholder="Buscar por orden, ticket aseguradora, paciente, diagnóstico, unidad..." oninput="renderHistorial()" style="max-width:360px;" />
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>N° Orden</th>
+              <th>Ticket Aseg.</th>
+              <th>Paciente</th>
+              <th>Empresa / Paciente</th>
+              <th>Sexo</th>
+              <th>Edad</th>
+              <th>Diagnóstico</th>
+              <th>Unidad</th>
+              <th>Servicio</th>
+              <th>Ubicación</th>
+              <th>Tripulación</th>
+              <th>En Sede</th>
+              <th>Teléfono</th>
+              <th>Observación</th>
+              <th class="no-print">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="historial-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- MODAL GOOGLE SHEETS -->
+<div id="modal-sheets" class="modal-backdrop">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="color:var(--blue-dark); font-size:1.1rem;">⚙️ Enlace con Google Sheets (Apps Script)</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeModal('modal-sheets')">✖</button>
+    </div>
+
+    <label for="sheets-url">URL de la Aplicación Web (termina en <code>/exec</code>):</label>
+    <div class="chip-input-row" style="margin-bottom:12px;">
+      <input type="text" id="sheets-url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <button type="button" class="btn btn-primary" onclick="guardarUrlSheets()">💾 Guardar URL</button>
+    </div>
+
+    <p style="font-size:0.84rem; color:var(--gray-700);">
+      Copia este código en <b>Extensiones → Apps Script</b> de tu hoja de Google Sheets, ejecuta <code>inicializarHoja()</code> una vez, y luego publícalo como <b>Aplicación web</b> (<i>Ejecutar como: Yo</i> / <i>Acceso: Cualquier persona</i>). Este script usa <code>LockService</code> para asignar el correlativo <code>ORD-XXXX</code> en el servidor y evitar duplicados cuando varios dispositivos guardan a la vez.
+    </p>
+    <pre class="code-box" id="apps-script-code">const NOMBRE_HOJA = 'Despachos';
+
+function inicializarHoja() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let hoja = ss.getSheetByName(NOMBRE_HOJA) || ss.insertSheet(NOMBRE_HOJA);
+  const encabezados = [
+    'Fecha Registro', 'Hora', 'N° de Orden', 'Código Ticket Aseguradora',
+    'Paciente', 'Empresa / Tipo de Paciente', 'Sexo', 'Edad', 'Diagnóstico',
+    'Saliendo (Unidad)', 'Tipo de servicios', 'Ubicación', 'Tripulación',
+    'En Sede (Personal)', 'Teléfono (Línea)', 'Observación'
+  ];
+  hoja.getRange(1, 1, 1, encabezados.length).setValues([encabezados]);
+  hoja.getRange(1, 1, 1, encabezados.length)
+    .setBackground('#0B2D5B').setFontColor('#FFFFFF').setFontWeight('bold')
+    .setHorizontalAlignment('center');
+  hoja.setFrozenRows(1);
+  hoja.autoResizeColumns(1, encabezados.length);
+}
+
+function asegurarEncabezados_(hoja) {
+  const encabezados = [
+    'Fecha Registro', 'Hora', 'N° de Orden', 'Código Ticket Aseguradora',
+    'Paciente', 'Empresa / Tipo de Paciente', 'Sexo', 'Edad', 'Diagnóstico',
+    'Saliendo (Unidad)', 'Tipo de servicios', 'Ubicación', 'Tripulación',
+    'En Sede (Personal)', 'Teléfono (Línea)', 'Observación'
+  ];
+  const primeraFila = hoja.getRange(1, 1, 1, encabezados.length).getValues()[0];
+  const coincide = encabezados.every((h, i) => String(primeraFila[i] || '').trim() === h);
+  if (!coincide) {
+    hoja.getRange(1, 1, 1, encabezados.length).setValues([encabezados]);
+    hoja.getRange(1, 1, 1, encabezados.length)
+      .setBackground('#0B2D5B').setFontColor('#FFFFFF').setFontWeight('bold')
+      .setHorizontalAlignment('center');
+    hoja.setFrozenRows(1);
+  }
+}
+
+function formatearFechaCelda_(val, tz) {
+  if (!val) return '';
+  if (val instanceof Date &amp;&amp; !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (iso) return iso[1] + '-' + String(iso[2]).padStart(2, '0') + '-' + String(iso[3]).padStart(2, '0');
+  const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+  if (dmy) return dmy[3] + '-' + String(dmy[2]).padStart(2, '0') + '-' + String(dmy[1]).padStart(2, '0');
+  return s.slice(0, 10);
+}
+
+function formatearHoraCelda_(val, tz) {
+  if (!val) return '';
+  if (val instanceof Date &amp;&amp; !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, tz, 'HH:mm');
+  }
+  const s = String(val).trim();
+  const hm = s.match(/(\d{1,2}):(\d{2})/);
+  if (hm) return String(hm[1]).padStart(2, '0') + ':' + hm[2];
+  return s;
+}
+
+function obtenerSiguienteOrden_(hoja) {
+  const lastRow = hoja.getLastRow();
+  if (lastRow &lt;= 1) return 'ORD-0001';
+  const valores = hoja.getRange(2, 3, lastRow - 1, 1).getValues();
+  let maxNum = 0;
+  for (let i = 0; i &lt; valores.length; i++) {
+    const match = String(valores[i][0] || '').match(/(\d+)$/);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (n &gt; maxNum) maxNum = n;
+    }
+  }
+  return 'ORD-' + String(maxNum + 1).padStart(4, '0');
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
+    let hoja = ss.getSheetByName(NOMBRE_HOJA);
+    if (!hoja) {
+      inicializarHoja();
+      hoja = ss.getSheetByName(NOMBRE_HOJA);
+    } else {
+      asegurarEncabezados_(hoja);
+    }
+    const datos = JSON.parse(e.postData.contents);
+    const ordenAsignada = obtenerSiguienteOrden_(hoja);
+    const fecha = formatearFechaCelda_(datos.fecha, tz) || Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    const hora = formatearHoraCelda_(datos.hora, tz) || Utilities.formatDate(new Date(), tz, 'HH:mm');
+    const trip = Array.isArray(datos.tripulacion) ? datos.tripulacion.join(', ') : (datos.tripulacion || '');
+    const sede = Array.isArray(datos.enSede) ? datos.enSede.join(', ') : (datos.enSede || '');
+
+    hoja.appendRow([
+      fecha, hora, ordenAsignada, datos.ticketAseguradora || '',
+      datos.paciente || '', datos.empresaPaciente || '', datos.sexo || '', datos.edad || '', datos.diagnostico || '',
+      datos.unidad || '', datos.tipoServicio || '', datos.ubicacion || '',
+      trip, sede, datos.telefono || '', datos.observacion || ''
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, orden: ordenAsignada, fecha: fecha, hora: hora }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone();
+  const hoja = ss.getSheetByName(NOMBRE_HOJA);
+  if (!hoja) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, registros: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  asegurarEncabezados_(hoja);
+  const valores = hoja.getDataRange().getValues();
+  if (valores.length &lt;= 1) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, registros: [] }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  const registros = valores.slice(1).map(f => ({
+    fecha: formatearFechaCelda_(f[0], tz),
+    hora: formatearHoraCelda_(f[1], tz),
+    orden: String(f[2] || ''),
+    ticketAseguradora: String(f[3] || ''),
+    paciente: String(f[4] || ''),
+    empresaPaciente: String(f[5] || ''),
+    sexo: String(f[6] || ''),
+    edad: String(f[7] || ''),
+    diagnostico: String(f[8] || ''),
+    unidad: String(f[9] || ''),
+    tipoServicio: String(f[10] || ''),
+    ubicacion: String(f[11] || ''),
+    tripulacion: String(f[12] || '').split(',').map(s => s.trim()).filter(Boolean),
+    enSede: String(f[13] || '').split(',').map(s => s.trim()).filter(Boolean),
+    telefono: String(f[14] || ''),
+    observacion: String(f[15] || '')
+  }));
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, registros }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+    <div class="btn-row">
+      <button type="button" class="btn btn-secondary" onclick="copiarCodigoScript()">📋 Copiar Código Apps Script</button>
+      <button type="button" class="btn btn-red admin-only" onclick="closeModal('modal-sheets'); openModal('modal-reset-contador');">🔄 Resetear Contador</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL INICIO DE SESIÓN ADMIN -->
+<div id="modal-login" class="modal-backdrop">
+  <div class="modal" style="max-width:420px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="color:var(--blue-dark); font-size:1.08rem;">🔐 Acceso de Administrador</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeModal('modal-login')">✖</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--gray-700); margin-bottom:12px;">
+      Ingresa tus credenciales de <b>ADMIN</b> para habilitar la configuración de Google Sheets, el reseteo del contador y la eliminación de registros.
+    </p>
+    <form onsubmit="iniciarSesion(event)">
+      <div style="margin-bottom:10px;">
+        <label for="login-user">👤 Usuario:</label>
+        <input type="text" id="login-user" autocomplete="username" placeholder="Ej: admin" required />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="login-pass">🔑 Contraseña:</label>
+        <input type="password" id="login-pass" autocomplete="current-password" placeholder="••••••••" style="width:100%; padding:9px 11px; border:1px solid var(--gray-300); border-radius:8px; font-size:0.95rem;" required />
+      </div>
+      <div class="btn-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-login')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Ingresar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMACIÓN RESETEAR CONTADOR -->
+<div id="modal-reset-contador" class="modal-backdrop">
+  <div class="modal" style="max-width:440px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 style="color:var(--red); font-size:1.05rem;">🔄 Resetear Contador de Órdenes</h2>
+      <button type="button" class="btn btn-secondary" onclick="closeModal('modal-reset-contador')">✖</button>
+    </div>
+    <p style="font-size:0.88rem; color:var(--gray-700); margin-bottom:14px;">
+      Esta acción reiniciará el correlativo automático a <b>ORD-0001</b> y borrará los registros locales guardados en este navegador.
+    </p>
+    <p style="font-size:0.8rem; color:var(--gray-500); margin-bottom:16px;">
+      Nota: No modifica las filas que ya estén guardadas en Google Sheets.
+    </p>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary" onclick="closeModal('modal-reset-contador')">Cancelar</button>
+      <button type="button" class="btn btn-red" onclick="resetearContador()">Sí, reiniciar a ORD-0001</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTENEDOR DE NOTIFICACIONES -->
+<div id="toast-container"></div>
+
+<script>
+  const STORAGE_KEY = 'insularmed_despachos_v3';
+  const URL_KEY = 'insularmed_sheets_url';
+  const ROLE_KEY = 'insularmed_user_role';
+  // Pega aquí tu URL /exec si deseas dejarla preconfigurada para todos los dispositivos
+  const DEFAULT_SHEETS_URL = '';
+
+  // Usuarios editables para control de acceso por roles
+  const USUARIOS = {
+    admin: { pass: 'insular2026', rol: 'ADMIN' },
+    operador: { pass: 'desp123', rol: 'OPERADOR' }
+  };
+  let currentRole = sessionStorage.getItem(ROLE_KEY) === 'ADMIN' ? 'ADMIN' : 'OPERADOR';
+
+  function applyRoleUI() {
+    const isAdmin = currentRole === 'ADMIN';
+    document.body.classList.toggle('is-admin', isAdmin);
+    const badge = document.getElementById('role-badge');
+    const btnLogin = document.getElementById('btn-login-admin');
+    if (badge) {
+      badge.textContent = isAdmin ? '🛡️ Administrador' : '👤 Operador';
+      badge.className = 'status-pill ' + (isAdmin ? 'pill-admin' : 'pill-op');
+    }
+    if (btnLogin) {
+      btnLogin.style.display = isAdmin ? 'none' : 'inline-flex';
+    }
+    renderHistorial();
+  }
+
+  function iniciarSesion(e) {
+    e.preventDefault();
+    const u = (document.getElementById('login-user').value || '').trim().toLowerCase();
+    const p = document.getElementById('login-pass').value || '';
+    const record = USUARIOS[u];
+    if (!record || record.pass !== p) {
+      showToast('Usuario o contraseña incorrectos.', 'error');
+      return;
+    }
+    currentRole = record.rol;
+    sessionStorage.setItem(ROLE_KEY, currentRole);
+    document.getElementById('login-pass').value = '';
+    closeModal('modal-login');
+    applyRoleUI();
+    showToast(currentRole === 'ADMIN' ? 'Sesión de Administrador iniciada.' : 'Sesión en modo Operador.');
+  }
+
+  function cerrarSesionAdmin() {
+    currentRole = 'OPERADOR';
+    sessionStorage.setItem(ROLE_KEY, 'OPERADOR');
+    applyRoleUI();
+    showToast('Sesión Admin cerrada. Volviste a modo Operador.', 'info');
+  }
+  let registros = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(saved)) registros = saved;
+  } catch (e) {
+    registros = [];
+  }
+  const personLists = { tripulacion: [], enSede: [] };
+
+  function getSheetsUrl() {
+    return (localStorage.getItem(URL_KEY) || DEFAULT_SHEETS_URL || '').trim();
+  }
+
+  function showToast(msg, type = 'ok') {
+    const c = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast' + (type === 'error' ? ' error' : type === 'info' ? ' info' : '');
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+
+  function copyTextSafe(text, successMsg) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast(successMsg || 'Copiado al portapapeles.');
+    } catch (e) {
+      showToast('No se pudo copiar automáticamente.', 'error');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function nowTime() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function normalizeDateISO(val) {
+    if (!val) return '';
+    if (val instanceof Date && !isNaN(val.getTime())) {
+      return val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
+    }
+    const s = String(val).trim();
+    if (!s) return '';
+    // YYYY-MM-DD o timestamp ISO con T o espacio
+    const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s].*)?$/);
+    if (iso) {
+      return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+    }
+    // DD/MM/YYYY o DD-MM-YYYY
+    const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
+    if (dmy) {
+      return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    }
+    // Mes en español (ej: "21 dic 2026" o "21 de diciembre de 2026")
+    const mesesEs = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, set:9, oct:10, nov:11, dic:12 };
+    const esMatch = s.toLowerCase().match(/(\d{1,2})\s+(?:de\s+)?([a-záéíóú]{3,})[a-z]*\s+(?:de\s+)?(\d{4})/);
+    if (esMatch) {
+      const mKey = esMatch[2].slice(0, 3);
+      if (mesesEs[mKey]) {
+        return `${esMatch[3]}-${String(mesesEs[mKey]).padStart(2, '0')}-${esMatch[1].padStart(2, '0')}`;
+      }
+    }
+    const parsed = new Date(s);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.getFullYear() + '-' + String(parsed.getMonth() + 1).padStart(2, '0') + '-' + String(parsed.getDate()).padStart(2, '0');
+    }
+    return '';
+  }
+  function nextOrderNumber() {
+    const maxNum = registros.reduce((max, r) => {
+      const m = String(r.orden || '').match(/(\d+)$/);
+      return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 0);
+    return 'ORD-' + String(maxNum + 1).padStart(4, '0');
+  }
+  function resetearContador() {
+    if (currentRole !== 'ADMIN') {
+      showToast('Solo el Administrador puede resetear el contador.', 'error');
+      return;
+    }
+    registros = [];
+    localStorage.removeItem(STORAGE_KEY);
+    personLists.tripulacion = [];
+    personLists.enSede = [];
+    document.getElementById('ticket-form').reset();
+    renderChips('tripulacion');
+    renderChips('enSede');
+    updatePreview();
+    renderHistorial();
+    renderReporte();
+    closeModal('modal-reset-contador');
+    showToast('Contador reiniciado a ORD-0001 y registros locales limpiados.', 'info');
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  /* ---- CHIPS IDÉNTICOS PARA TRIPULACIÓN Y EN SEDE ---- */
+  function handlePersonKey(e, type) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      addPerson(type);
+    }
+  }
+  function addPerson(type) {
+    const input = document.getElementById('input-' + type);
+    const raw = (input.value || '').trim();
+    if (!raw) return;
+    raw.split(',').forEach(name => {
+      const clean = name.trim();
+      if (clean && !personLists[type].includes(clean)) personLists[type].push(clean);
+    });
+    input.value = '';
+    input.focus();
+    renderChips(type);
+    updatePreview();
+  }
+  function removePerson(type, index) {
+    personLists[type].splice(index, 1);
+    renderChips(type);
+    updatePreview();
+  }
+  function renderChips(type) {
+    const box = document.getElementById('chips-' + type);
+    const list = personLists[type];
+    if (!list.length) {
+      box.innerHTML = `<span class="chips-empty">Ninguna persona agregada aún.</span>`;
+      return;
+    }
+    const cls = type === 'tripulacion' ? 'chip crew' : 'chip';
+    box.innerHTML = list.map((name, i) => `
+      <span class="${cls}">
+        ${escapeHtml(name)}
+        <button type="button" title="Quitar" onclick="removePerson('${type}', ${i})">×</button>
+      </span>
+    `).join('');
+  }
+
+  /* ---- FORMULARIO Y VISTA PREVIA ---- */
+  function getFormData() {
+    return {
+      fecha: todayISO(),
+      hora: nowTime(),
+      orden: nextOrderNumber(),
+      ticketAseguradora: document.getElementById('ticketAseguradora').value.trim(),
+      paciente: document.getElementById('paciente').value.trim(),
+      empresaPaciente: document.getElementById('empresaPaciente').value.trim(),
+      sexo: document.getElementById('sexo').value,
+      edad: document.getElementById('edad').value.trim(),
+      diagnostico: document.getElementById('diagnostico').value.trim(),
+      unidad: document.getElementById('unidad').value,
+      tipoServicio: document.getElementById('tipoServicio').value,
+      ubicacion: document.getElementById('ubicacion').value.trim(),
+      tripulacion: [...personLists.tripulacion],
+      enSede: [...personLists.enSede],
+      telefono: document.getElementById('telefono').value,
+      observacion: document.getElementById('observacion').value.trim()
+    };
+  }
+  function formatTicketText(d) {
+    const trip = Array.isArray(d.tripulacion) ? d.tripulacion.join(', ') : (d.tripulacion || '');
+    const sede = Array.isArray(d.enSede) ? d.enSede.join(', ') : (d.enSede || '');
+    return [
+      `🚑 *DESPACHO INSULARMED*`,
+      `━━━━━━━━━━━━━━━━`,
+      `🔢 *N° de Orden:* ${d.orden || '-'}`,
+      `🎫 *Ticket Aseguradora:* ${d.ticketAseguradora || '-'}`,
+      `👤 *Paciente:* ${d.paciente || '-'}`,
+      `🏢 *Empresa / Paciente:* ${d.empresaPaciente || '-'}`,
+      `⚧️ *Sexo:* ${d.sexo || '-'}`,
+      `🎂 *Edad:* ${d.edad || '-'}`,
+      `🩺 *Diagnóstico:* ${d.diagnostico || '-'}`,
+      `🚑 *Saliendo:* ${d.unidad || '-'}`,
+      `🩺 *Tipo de servicios:* ${d.tipoServicio || '-'}`,
+      `📍 *Ubicación:* ${d.ubicacion || '-'}`,
+      `👨‍⚕️ *Tripulación:* ${trip || '-'}`,
+      `🏥 *En Sede:* ${sede || '-'}`,
+      `📱 *Teléfono:* ${d.telefono || '-'}`,
+      `📝 *Observación:* ${d.observacion || '-'}`
+    ].join('\n');
+  }
+  function updatePreview() {
+    document.getElementById('orden').value = nextOrderNumber();
+    document.getElementById('wa-preview').textContent = formatTicketText(getFormData());
+  }
+
+  function cargarDemo() {
+    document.getElementById('orden').value = nextOrderNumber();
+    document.getElementById('ticketAseguradora').value = 'VEN-2026-4819';
+    document.getElementById('paciente').value = 'Juan Carlos Rodríguez';
+    document.getElementById('empresaPaciente').value = 'Venemergencia';
+    document.getElementById('sexo').value = 'Masculino';
+    document.getElementById('edad').value = '52 años';
+    document.getElementById('diagnostico').value = 'Crisis hipertensiva';
+    document.getElementById('unidad').value = 'Ambulancia Azul';
+    document.getElementById('tipoServicio').value = 'AMD Venemergencia';
+    document.getElementById('ubicacion').value = 'Av. Santiago Mariño, Porlamar';
+    document.getElementById('telefono').value = 'Azul';
+    document.getElementById('observacion').value = 'Paciente consciente, orientado. Familiar en sitio.';
+
+    personLists.tripulacion = ['Dr. Carlos Mendoza', 'Paramédico Luis Silva', 'Cond. José Mata'];
+    personLists.enSede = ['Lic. Ana Pérez', 'Enf. María Gómez'];
+    renderChips('tripulacion');
+    renderChips('enSede');
+    updatePreview();
+    showToast('Datos de prueba cargados.', 'info');
+  }
+
+  function limpiarFormulario() {
+    document.getElementById('ticket-form').reset();
+    personLists.tripulacion = [];
+    personLists.enSede = [];
+    renderChips('tripulacion');
+    renderChips('enSede');
+    document.getElementById('orden').value = nextOrderNumber();
+    updatePreview();
+  }
+
+  /* ---- GUARDAR / WHATSAPP / SHEETS ---- */
+  async function saveRecord(d) {
+    d.fecha = normalizeDateISO(d.fecha) || todayISO();
+    registros.unshift(d);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+    renderHistorial();
+    renderReporte();
+
+    const url = getSheetsUrl();
+    if (url) {
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(d)
+        });
+        setTimeout(() => sincronizarDesdeSheets(true), 1500);
+      } catch (err) {
+        console.warn('Error enviando a Sheets:', err);
+      }
+    }
+  }
+
+  function flushPendingInputs() {
+    if (document.getElementById('input-tripulacion').value.trim()) addPerson('tripulacion');
+    if (document.getElementById('input-enSede').value.trim()) addPerson('enSede');
+  }
+
+  async function soloRegistrar() {
+    flushPendingInputs();
+    const d = getFormData();
+    if (!d.paciente || !d.unidad || !d.tipoServicio) {
+      showToast('Completa al menos Paciente, Unidad y Tipo de servicio.', 'error');
+      return;
+    }
+    await saveRecord(d);
+    showToast(`Ticket ${d.orden} guardado correctamente.`);
+    limpiarFormulario();
+  }
+
+  async function registrarYEnviarWhatsApp() {
+    flushPendingInputs();
+    const d = getFormData();
+    if (!d.paciente || !d.unidad || !d.tipoServicio) {
+      showToast('Completa al menos Paciente, Unidad y Tipo de servicio.', 'error');
+      return;
+    }
+    await saveRecord(d);
+    abrirWhatsApp(formatTicketText(d));
+    showToast(`Ticket ${d.orden} registrado y listo para WhatsApp.`);
+    limpiarFormulario();
+  }
+
+  function abrirWhatsApp(texto) {
+    window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+  }
+  function copiarTicket() {
+    copyTextSafe(document.getElementById('wa-preview').textContent, 'Ticket copiado al portapapeles.');
+  }
+
+  /* ---- REPORTE DIARIO ---- */
+  function addDaysISO(isoDate, days) {
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d + days));
+    return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+  }
+
+  function getHourMinuteTuple(horaStr) {
+    if (horaStr == null || horaStr === '') return null;
+    const s = String(horaStr).trim().toLowerCase();
+    if (!s) return null;
+    const m = s.match(/(\d{1,2}):(\d{2})/);
+    if (!m) return null;
+    let h = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    if (isNaN(h) || isNaN(min)) return null;
+    if ((s.includes('p. m.') || s.includes('p.m.') || s.includes('pm')) && h < 12) h += 12;
+    if ((s.includes('a. m.') || s.includes('a.m.') || s.includes('am')) && h === 12) h = 0;
+    return [h, min];
+  }
+
+  function getFilteredByDate() {
+    const modoEl = document.getElementById('reporte-modo');
+    const modo = modoEl ? modoEl.value : 'dia';
+    if (modo === 'todas') {
+      return registros.slice();
+    }
+    const fechaInput = document.getElementById('reporte-fecha');
+    const fecha = normalizeDateISO(fechaInput ? fechaInput.value : '') || todayISO();
+    const fechaSig = addDaysISO(fecha, 1);
+
+    if (modo === '24h') {
+      return registros.filter(r => {
+        const rf = normalizeDateISO(r.fecha);
+        if (rf !== fecha && rf !== fechaSig) return false;
+        const hm = getHourMinuteTuple(r.hora);
+        // Si el registro no tiene hora válida, se incluye en su propia fecha para no perderlo
+        if (hm === null) return rf === fecha;
+        const totalMin = hm[0] * 60 + hm[1];
+        const startMin = 7 * 60; // 07:00 AM
+        if (rf === fecha) return totalMin >= startMin;
+        if (rf === fechaSig) return totalMin < startMin;
+        return false;
+      });
+    }
+
+    if (modo === '12h_dia') {
+      return registros.filter(r => {
+        const rf = normalizeDateISO(r.fecha);
+        if (rf !== fecha) return false;
+        const hm = getHourMinuteTuple(r.hora);
+        if (hm === null) return true;
+        const totalMin = hm[0] * 60 + hm[1];
+        return totalMin >= 7 * 60 && totalMin < 19 * 60; // 07:00 AM a 06:59 PM
+      });
+    }
+
+    if (modo === '12h_noche') {
+      return registros.filter(r => {
+        const rf = normalizeDateISO(r.fecha);
+        if (rf !== fecha && rf !== fechaSig) return false;
+        const hm = getHourMinuteTuple(r.hora);
+        if (hm === null) return false;
+        const totalMin = hm[0] * 60 + hm[1];
+        if (rf === fecha) return totalMin >= 19 * 60; // 07:00 PM a 11:59 PM
+        if (rf === fechaSig) return totalMin < 7 * 60; // 12:00 AM a 06:59 AM
+        return false;
+      });
+    }
+
+    return registros.filter(r => normalizeDateISO(r.fecha) === fecha);
+  }
+  function countBy(arr, key) {
+    const map = {};
+    arr.forEach(item => {
+      const k = item[key] || 'Sin especificar';
+      map[k] = (map[k] || 0) + 1;
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }
+  function renderReporte() {
+    const data = getFilteredByDate();
+    const modoEl = document.getElementById('reporte-modo');
+    const modo = modoEl ? modoEl.value : 'dia';
+    const fechaInput = document.getElementById('reporte-fecha');
+    if (fechaInput) {
+      fechaInput.disabled = (modo === 'todas');
+    }
+    const infoEl = document.getElementById('reporte-contador-info');
+    if (infoEl) {
+      const baseFecha = normalizeDateISO(fechaInput ? fechaInput.value : '') || todayISO();
+      const fechaSig = addDaysISO(baseFecha, 1);
+      let labelFecha = baseFecha;
+      let extraMsg = '';
+      if (modo === 'todas') {
+        labelFecha = 'todas las fechas';
+      } else if (modo === '24h') {
+        labelFecha = `turno 24h: ${baseFecha} 07:00 AM → ${fechaSig} 07:00 AM`;
+      } else if (modo === '12h_dia') {
+        labelFecha = `turno diurno 12h: ${baseFecha} 07:00 AM → 07:00 PM`;
+      } else if (modo === '12h_noche') {
+        labelFecha = `turno nocturno 12h: ${baseFecha} 07:00 PM → ${fechaSig} 07:00 AM`;
+      }
+      if (data.length === 0 && registros.length > 0 && modo !== 'todas') {
+        const fechasDisponibles = [...new Set(registros.map(r => normalizeDateISO(r.fecha)).filter(Boolean))].sort().reverse();
+        const ultimaFecha = fechasDisponibles[0];
+        const enFechaSinTurno = registros.filter(r => normalizeDateISO(r.fecha) === baseFecha).length;
+        if (enFechaSinTurno > 0) {
+          extraMsg = ` • Hay ${enFechaSinTurno} servicio(s) en ${baseFecha} fuera de este horario`;
+        } else if (ultimaFecha) {
+          extraMsg = ` • No hay registros en ${baseFecha}. Última fecha con datos: ${ultimaFecha}`;
+        }
+      }
+      infoEl.textContent = `Mostrando ${data.length} de ${registros.length} registros totales (${labelFecha})${extraMsg}`;
+    }
+    const amb = data.filter(r => (r.unidad || '').startsWith('Ambulancia')).length;
+    const avance = data.filter(r => (r.unidad || '').startsWith('Unidad de Avance')).length;
+
+    document.getElementById('reporte-kpis').innerHTML = `
+      <div class="kpi"><div class="num">${data.length}</div><div class="lbl">Total Despachos</div></div>
+      <div class="kpi red"><div class="num">${amb}</div><div class="lbl">Ambulancias</div></div>
+      <div class="kpi yellow"><div class="num">${avance}</div><div class="lbl">Unidades de Avance</div></div>
+      <div class="kpi green"><div class="num">${new Set(data.map(r => r.tipoServicio)).size}</div><div class="lbl">Tipos de Servicio</div></div>
+    `;
+
+    const fillTable = (id, label, rows) => {
+      const el = document.getElementById(id);
+      if (!rows.length) {
+        el.innerHTML = `<tr><td>Sin datos para la fecha seleccionada.</td></tr>`;
+        return;
+      }
+      el.innerHTML = `<thead><tr><th>${label}</th><th>Cantidad</th></tr></thead><tbody>` +
+        rows.map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td><b>${v}</b></td></tr>`).join('') +
+        `</tbody>`;
+    };
+    fillTable('tabla-servicios', 'Tipo de Servicio', countBy(data, 'tipoServicio'));
+    fillTable('tabla-unidades', 'Unidad', countBy(data, 'unidad'));
+    fillTable('tabla-telefonos', 'Línea Telefónica', countBy(data, 'telefono'));
+    fillTable('tabla-empresas', 'Empresa / Tipo de Paciente', countBy(data, 'empresaPaciente'));
+  }
+
+  function buildResumenText() {
+    const fecha = document.getElementById('reporte-fecha').value || todayISO();
+    const modoEl = document.getElementById('reporte-modo');
+    const modo = modoEl ? modoEl.value : 'dia';
+    const fechaSig = addDaysISO(fecha, 1);
+    let labelPeriodo = `📅 Fecha: ${fecha}`;
+    if (modo === 'todas') {
+      labelPeriodo = `📅 Periodo: Todas las fechas`;
+    } else if (modo === '24h') {
+      labelPeriodo = `📅 Turno 24h: ${fecha} 07:00 AM → ${fechaSig} 07:00 AM`;
+    } else if (modo === '12h_dia') {
+      labelPeriodo = `📅 Turno Diurno 12h: ${fecha} 07:00 AM → 07:00 PM`;
+    } else if (modo === '12h_noche') {
+      labelPeriodo = `📅 Turno Nocturno 12h: ${fecha} 07:00 PM → ${fechaSig} 07:00 AM`;
+    }
+    const data = getFilteredByDate();
+    const lines = [`📊 *REPORTE DIARIO INSULARMED*`, labelPeriodo, `🔢 *Total Servicios:* ${data.length}`, ``, `*Por Tipo de Servicio:*`];
+    countBy(data, 'tipoServicio').forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
+    lines.push(``, `*Por Unidad:*`);
+    countBy(data, 'unidad').forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
+    lines.push(``, `*Por Línea Telefónica:*`);
+    countBy(data, 'telefono').forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
+    lines.push(``, `*Por Empresa / Tipo de Paciente:*`);
+    countBy(data, 'empresaPaciente').forEach(([k, v]) => lines.push(`• ${k}: ${v}`));
+    return lines.join('\n');
+  }
+  function enviarResumenWhatsApp() {
+    abrirWhatsApp(buildResumenText());
+  }
+  function copiarResumen() {
+    copyTextSafe(buildResumenText(), 'Resumen diario copiado.');
+  }
+
+  function exportarCSV() {
+    const data = getFilteredByDate();
+    const head = ['Fecha','Hora','Orden','TicketAseguradora','Paciente','EmpresaPaciente','Sexo','Edad','Diagnostico','Unidad','TipoServicio','Ubicacion','Tripulacion','EnSede','Telefono','Observacion'];
+    const rows = data.map(r => [
+      r.fecha, r.hora, r.orden, r.ticketAseguradora, r.paciente, r.empresaPaciente, r.sexo, r.edad,
+      r.diagnostico, r.unidad, r.tipoServicio, r.ubicacion,
+      Array.isArray(r.tripulacion) ? r.tripulacion.join(' | ') : r.tripulacion,
+      Array.isArray(r.enSede) ? r.enSede.join(' | ') : r.enSede,
+      r.telefono, r.observacion
+    ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+    const csv = '\uFEFF' + [head.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `reporte_despachos_${document.getElementById('reporte-fecha').value || todayISO()}.csv`;
+    a.click();
+    showToast('Archivo CSV exportado.');
+  }
+
+  /* ---- HISTORIAL ---- */
+  function renderHistorial() {
+    const q = (document.getElementById('buscar-historial').value || '').toLowerCase();
+    const tbody = document.getElementById('historial-body');
+    const list = registros
+      .map((r, idx) => ({ r, idx }))
+      .filter(({ r }) => JSON.stringify(r).toLowerCase().includes(q));
+
+    if (!list.length) {
+      tbody.innerHTML = `<tr><td colspan="16" style="text-align:center; color:#6B7280;">No hay despachos registrados.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(({ r, idx }) => `
+      <tr>
+        <td>${escapeHtml(r.fecha)}<br><small>${escapeHtml(r.hora || '')}</small></td>
+        <td><b>${escapeHtml(r.orden)}</b></td>
+        <td>${escapeHtml(r.ticketAseguradora || '-')}</td>
+        <td>${escapeHtml(r.paciente)}</td>
+        <td>${escapeHtml(r.empresaPaciente || '-')}</td>
+        <td>${escapeHtml(r.sexo || '-')}</td>
+        <td>${escapeHtml(r.edad || '-')}</td>
+        <td>${escapeHtml(r.diagnostico || '-')}</td>
+        <td>${escapeHtml(r.unidad)}</td>
+        <td>${escapeHtml(r.tipoServicio)}</td>
+        <td>${escapeHtml(r.ubicacion || '-')}</td>
+        <td>${escapeHtml(Array.isArray(r.tripulacion) ? r.tripulacion.join(', ') : (r.tripulacion || '-'))}</td>
+        <td>${escapeHtml(Array.isArray(r.enSede) ? r.enSede.join(', ') : (r.enSede || '-'))}</td>
+        <td>${escapeHtml(r.telefono || '-')}</td>
+        <td>${escapeHtml(r.observacion || '-')}</td>
+        <td class="no-print" style="white-space:nowrap;">
+          <button type="button" class="btn btn-wa" style="padding:5px 8px;" title="Reenviar por WhatsApp" onclick="reenviarWhatsApp(${idx})">📲</button>
+          <button type="button" class="btn btn-red admin-only" style="padding:5px 8px;" title="Eliminar (Solo Admin)" onclick="eliminarRegistro(${idx})">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+  }
+  function reenviarWhatsApp(index) {
+    const r = registros[index];
+    if (!r) return;
+    abrirWhatsApp(formatTicketText(r));
+  }
+  function eliminarRegistro(index) {
+    if (currentRole !== 'ADMIN') {
+      showToast('Solo el Administrador puede eliminar registros.', 'error');
+      return;
+    }
+    registros.splice(index, 1);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+    updatePreview();
+    renderHistorial();
+    renderReporte();
+    showToast('Registro eliminado.', 'info');
+  }
+
+  /* ---- SHEETS CONFIG & SINCRONIZACIÓN AUTOMÁTICA ---- */
+  function updateSheetsStatus() {
+    const url = getSheetsUrl();
+    const pill = document.getElementById('sheet-status');
+    pill.textContent = url ? 'Sheets: Conectado' : 'Sheets: Sin configurar';
+    pill.className = url ? 'status-pill pill-ok' : 'status-pill pill-warn';
+  }
+  function guardarUrlSheets() {
+    if (currentRole !== 'ADMIN') {
+      showToast('Solo el Administrador puede modificar Google Sheets.', 'error');
+      return;
+    }
+    const url = document.getElementById('sheets-url').value.trim();
+    localStorage.setItem(URL_KEY, url);
+    updateSheetsStatus();
+    closeModal('modal-sheets');
+    if (url) {
+      showToast('URL de Google Sheets guardada. Sincronizando...');
+      sincronizarDesdeSheets(false);
+    } else {
+      showToast('Google Sheets desvinculado.', 'info');
+    }
+  }
+  async function sincronizarDesdeSheets(silencioso = false) {
+    const url = getSheetsUrl();
+    if (!url) {
+      if (!silencioso) {
+        if (currentRole === 'ADMIN') openModal('modal-sheets');
+        else showToast('Google Sheets no está configurado. Contacta al Administrador.', 'info');
+      }
+      return;
+    }
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.ok && Array.isArray(data.registros)) {
+        registros = data.registros.map(r => ({
+          ...r,
+          fecha: normalizeDateISO(r.fecha) || todayISO()
+        })).reverse();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
+        const fechaInput = document.getElementById('reporte-fecha');
+        if (fechaInput && registros.length > 0) {
+          const fechaActual = normalizeDateISO(fechaInput.value);
+          const hayEnFecha = registros.some(r => normalizeDateISO(r.fecha) === fechaActual);
+          if (!hayEnFecha) {
+            const fechas = registros.map(r => normalizeDateISO(r.fecha)).filter(Boolean).sort().reverse();
+            if (fechas.length > 0) fechaInput.value = fechas[0];
+          }
+        }
+        document.getElementById('last-sync').textContent = 'Últ. sinc.: ' + nowTime();
+        updatePreview();
+        renderHistorial();
+        renderReporte();
+        if (!silencioso) {
+          showToast(`Sincronizados ${registros.length} registros desde Google Sheets.`);
+        }
+      }
+    } catch (e) {
+      if (!silencioso) {
+        showToast('No se pudo leer desde Google Sheets. Verifica la implementación pública.', 'error');
+      }
+    }
+  }
+  function copiarCodigoScript() {
+    copyTextSafe(document.getElementById('apps-script-code').textContent, 'Código de Google Apps Script copiado.');
+  }
+
+  /* ---- UI ---- */
+  function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (id === 'reporte') renderReporte();
+    if (id === 'historial') renderHistorial();
+  }
+  function openModal(id) {
+    if ((id === 'modal-sheets' || id === 'modal-reset-contador') && currentRole !== 'ADMIN') {
+      showToast('Acceso restringido: solo para Administrador.', 'error');
+      return;
+    }
+    document.getElementById(id).classList.add('open');
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+  /* ---- INIT ---- */
+  document.getElementById('reporte-fecha').value = todayISO();
+  if (registros.length > 0) {
+    const hoy = todayISO();
+    const hayHoy = registros.some(r => normalizeDateISO(r.fecha) === hoy);
+    if (!hayHoy) {
+      const fechas = registros.map(r => normalizeDateISO(r.fecha)).filter(Boolean).sort().reverse();
+      if (fechas.length > 0) document.getElementById('reporte-fecha').value = fechas[0];
+    }
+  }
+  document.getElementById('sheets-url').value = getSheetsUrl();
+  renderChips('tripulacion');
+  renderChips('enSede');
+  updateSheetsStatus();
+  updatePreview();
+  applyRoleUI();
+  renderReporte();
+
+  // Sincronización automática al abrir y cada 60 segundos si hay URL configurada
+  if (getSheetsUrl()) {
+    sincronizarDesdeSheets(true);
+  }
+  setInterval(() => {
+    if (getSheetsUrl()) sincronizarDesdeSheets(true);
+  }, 60000);
+
+/* ---- REGISTRO DE SERVICE WORKER (PWA) ---- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => console.log('PWA lista:', reg.scope))
+        .catch(err => console.warn('Error registrando SW:', err));
+    });
+  }
+</script>
+</body>
+</html>
