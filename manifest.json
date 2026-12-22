@@ -1,0 +1,26 @@
+{
+  "name": "Sistema de Despacho de Ambulancias | Insularmed",
+  "short_name": "Despacho Insularmed",
+  "description": "Sistema de despacho de ambulancias y unidades de avance de Insularmed con reportes diarios y sincronización con Google Sheets.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F3F4F6",
+  "theme_color": "#0B2D5B",
+  "lang": "es-VE",
+  "icons": [
+    {
+      "src": "logo_insularmed.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "logo_insularmed.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
