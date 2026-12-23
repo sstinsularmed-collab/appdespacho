@@ -9,7 +9,7 @@
   <link rel="shortcut icon" type="image/png" href="logo_insularmed.png" />
   <!-- Icono al guardar en la pantalla de inicio (Android / iPhone) -->
   <link rel="apple-touch-icon" href="logo_insularmed.png" />
-<!-- Configuración PWA Instalable -->
+  <!-- Configuración PWA Instalable -->
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0B2D5B" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1141,18 +1141,22 @@ function doGet() {
   function normalizeDateISO(val) {
     if (!val) return '';
     if (val instanceof Date && !isNaN(val.getTime())) {
-      return val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
+      const y = val.getFullYear();
+      if (y < 2020) return '';
+      return y + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
     }
     const s = String(val).trim();
     if (!s) return '';
     // YYYY-MM-DD o timestamp ISO con T o espacio
     const iso = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s].*)?$/);
     if (iso) {
+      if (parseInt(iso[1], 10) < 2020) return '';
       return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
     }
     // DD/MM/YYYY o DD-MM-YYYY
     const dmy = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
     if (dmy) {
+      if (parseInt(dmy[3], 10) < 2020) return '';
       return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
     }
     // Mes en español (ej: "21 dic 2026" o "21 de diciembre de 2026")
@@ -1160,13 +1164,9 @@ function doGet() {
     const esMatch = s.toLowerCase().match(/(\d{1,2})\s+(?:de\s+)?([a-záéíóú]{3,})[a-z]*\s+(?:de\s+)?(\d{4})/);
     if (esMatch) {
       const mKey = esMatch[2].slice(0, 3);
-      if (mesesEs[mKey]) {
+      if (mesesEs[mKey] && parseInt(esMatch[3], 10) >= 2020) {
         return `${esMatch[3]}-${String(mesesEs[mKey]).padStart(2, '0')}-${esMatch[1].padStart(2, '0')}`;
       }
-    }
-    const parsed = new Date(s);
-    if (!isNaN(parsed.getTime())) {
-      return parsed.getFullYear() + '-' + String(parsed.getMonth() + 1).padStart(2, '0') + '-' + String(parsed.getDate()).padStart(2, '0');
     }
     return '';
   }
@@ -1322,7 +1322,8 @@ function doGet() {
 
   /* ---- GUARDAR / WHATSAPP / SHEETS ---- */
   async function saveRecord(d) {
-    d.fecha = normalizeDateISO(d.fecha) || todayISO();
+    d.fecha = todayISO();
+    d.hora = d.hora || nowTime();
     registros.unshift(d);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
     renderHistorial();
@@ -1670,15 +1671,7 @@ function doGet() {
           fecha: normalizeDateISO(r.fecha) || todayISO()
         })).reverse();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(registros));
-        const fechaInput = document.getElementById('reporte-fecha');
-        if (fechaInput && registros.length > 0) {
-          const fechaActual = normalizeDateISO(fechaInput.value);
-          const hayEnFecha = registros.some(r => normalizeDateISO(r.fecha) === fechaActual);
-          if (!hayEnFecha) {
-            const fechas = registros.map(r => normalizeDateISO(r.fecha)).filter(Boolean).sort().reverse();
-            if (fechas.length > 0) fechaInput.value = fechas[0];
-          }
-        }
+
         document.getElementById('last-sync').textContent = 'Últ. sinc.: ' + nowTime();
         updatePreview();
         renderHistorial();
@@ -1717,14 +1710,6 @@ function doGet() {
 
   /* ---- INIT ---- */
   document.getElementById('reporte-fecha').value = todayISO();
-  if (registros.length > 0) {
-    const hoy = todayISO();
-    const hayHoy = registros.some(r => normalizeDateISO(r.fecha) === hoy);
-    if (!hayHoy) {
-      const fechas = registros.map(r => normalizeDateISO(r.fecha)).filter(Boolean).sort().reverse();
-      if (fechas.length > 0) document.getElementById('reporte-fecha').value = fechas[0];
-    }
-  }
   document.getElementById('sheets-url').value = getSheetsUrl();
   renderChips('tripulacion');
   renderChips('enSede');
@@ -1741,7 +1726,7 @@ function doGet() {
     if (getSheetsUrl()) sincronizarDesdeSheets(true);
   }, 60000);
 
-/* ---- REGISTRO DE SERVICE WORKER (PWA) ---- */
+  /* ---- REGISTRO DE SERVICE WORKER (PWA) ---- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js')
